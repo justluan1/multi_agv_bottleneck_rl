@@ -1,0 +1,196 @@
+<mujoco model="multi_agv_bottleneck_3d">
+  <compiler angle="degree" coordinate="local"/>
+  <option timestep="0.005" integrator="Euler" gravity="0 0 -9.81"/>
+
+  <visual>
+    <global offwidth="1280" offheight="720"/>
+    <quality shadowsize="1024"/>
+    <headlight diffuse="0.7 0.7 0.7" ambient="0.35 0.35 0.35" specular="0.2 0.2 0.2"/>
+  </visual>
+
+  <asset>
+    <texture name="grid_tex" type="2d" builtin="checker" width="512" height="512"
+             rgb1="0.86 0.88 0.90" rgb2="0.78 0.81 0.84"/>
+    <material name="floor_mat" texture="grid_tex" texrepeat="16 16" texuniform="true" reflectance="0.08"/>
+    <material name="wall_mat" rgba="0.24 0.27 0.32 1"/>
+    <material name="pillar_mat" rgba="0.30 0.33 0.38 1"/>
+    <material name="slip_mat" rgba="0.16 0.74 0.94 0.72"/>
+    <material name="anchor_mat" rgba="0.15 0.82 0.42 0.68"/>
+    <material name="goal_mat" rgba="0.12 0.85 0.35 0.85"/>
+  </asset>
+
+  <worldbody>
+    <light pos="0 0 12" dir="0 0 -1" directional="true" diffuse="0.85 0.85 0.85"/>
+    <camera name="overhead_cam" pos="0 0 16.5" euler="0 0 0" fovy="54"/>
+    <camera name="chase_cam" pos="-8.0 -4.5 4.2" xyaxes="0.5 -0.866 0 0.35 0.20 0.915" fovy="52"/>
+
+    <!-- Warehouse Floor -->
+    <geom name="floor" type="plane" pos="0 0 0" size="10 10 0.1" material="floor_mat"
+          friction="0.850 0.005 0.0001"/>
+
+    <!-- Low-friction Slip Zones (top at +0.0001m so drive wheels contact cleanly with zero curb) -->
+    <geom name="slip_zone_west" type="box" pos="-2.85 0 -0.0049" size="1.55 1.175 0.005"
+          material="slip_mat" priority="1" friction="0.180 0.005 0.0001"/>
+    <geom name="slip_zone_east" type="box" pos="1.75 0 -0.0049" size="1.45 1.175 0.005"
+          material="slip_mat" priority="1" friction="0.180 0.005 0.0001"/>
+
+    <!-- Bottleneck UWB Anchor / Odometry Reset Zone (visual floor marker) -->
+    <geom name="anchor_zone" type="box" pos="-0.50 0 -0.0048" size="0.72 1.155 0.005"
+          contype="0" conaffinity="0" material="anchor_mat"/>
+
+    <!-- Target Goal Pad -->
+    <geom name="goal_pad" type="cylinder" pos="5.600 0.000 0.002" size="0.32 0.002"
+          contype="0" conaffinity="0" material="goal_mat"/>
+
+    <!-- Outer Perimeter Walls -->
+    <geom name="wall_north" type="box" pos="0 8.15 0.42" size="8.30 0.15 0.42" material="wall_mat"/>
+    <geom name="wall_south" type="box" pos="0 -8.15 0.42" size="8.30 0.15 0.42" material="wall_mat"/>
+    <geom name="wall_east"  type="box" pos="8.15 0 0.42" size="0.15 8.00 0.42" material="wall_mat"/>
+    <geom name="wall_west"  type="box" pos="-8.15 0 0.42" size="0.15 8.00 0.42" material="wall_mat"/>
+
+    <!-- 4 Corner Divider Blocks Forming the Bottleneck Cross-Corridor -->
+    <geom name="pillar_ne" type="box" pos="2.288 2.650 0.42"
+          size="1.062 1.425 0.42" material="pillar_mat"/>
+    <geom name="pillar_nw" type="box" pos="-2.288 2.650 0.42"
+          size="1.062 1.425 0.42" material="pillar_mat"/>
+    <geom name="pillar_se" type="box" pos="2.288 -2.650 0.42"
+          size="1.062 1.425 0.42" material="pillar_mat"/>
+    <geom name="pillar_sw" type="box" pos="-2.288 -2.650 0.42"
+          size="1.062 1.425 0.42" material="pillar_mat"/>
+
+    <!-- 4 Differential-Drive 3D AGVs -->
+
+    <body name="agv_0" pos="-5.800 0.000 0.090" euler="0 0 0.00">
+      <freejoint name="agv_0_free"/>
+      <geom name="agv_0_chassis" type="box" pos="0 0 0.050" size="0.28 0.175 0.072"
+            mass="27.00" rgba="0.10 0.45 0.90 1" friction="0.4 0.01 0.001"/>
+      <geom name="agv_0_deck" type="box" pos="-0.02 0 0.132" size="0.18 0.14 0.015"
+            contype="0" conaffinity="0" mass="0.2" rgba="0.22 0.24 0.28 1"/>
+      <geom name="agv_0_front_bar" type="box" pos="0.23 0 0.130" size="0.035 0.14 0.014"
+            contype="0" conaffinity="0" mass="0.1" rgba="1.00 0.88 0.10 1"/>
+      <geom name="agv_0_beacon" type="cylinder" pos="0 0 0.162" size="0.075 0.018"
+            contype="0" conaffinity="0" mass="0.1" rgba="0.00 0.88 1.00 1"/>
+      <geom name="agv_0_caster_f" type="sphere" pos="0.22 0 -0.047" size="0.040"
+            condim="1" mass="0.3" rgba="0.15 0.15 0.15 1"/>
+      <geom name="agv_0_caster_r" type="sphere" pos="-0.22 0 -0.047" size="0.040"
+            condim="1" mass="0.3" rgba="0.15 0.15 0.15 1"/>
+
+      <body name="agv_0_wheel_l" pos="0 0.215 0">
+        <joint name="agv_0_joint_l" type="hinge" axis="0 1 0" damping="0.08"/>
+        <geom name="agv_0_geom_wl" type="cylinder" size="0.090 0.025" euler="90 0 0"
+              mass="1.1" rgba="0.12 0.12 0.14 1" friction="0.85 0.01 0.001"/>
+        <geom name="agv_0_hub_l" type="box" pos="0 0.026 0" size="0.045 0.003 0.012"
+              contype="0" conaffinity="0" mass="0.01" rgba="0.85 0.85 0.85 1"/>
+      </body>
+
+      <body name="agv_0_wheel_r" pos="0 -0.215 0">
+        <joint name="agv_0_joint_r" type="hinge" axis="0 1 0" damping="0.08"/>
+        <geom name="agv_0_geom_wr" type="cylinder" size="0.090 0.025" euler="90 0 0"
+              mass="1.1" rgba="0.12 0.12 0.14 1" friction="0.85 0.01 0.001"/>
+        <geom name="agv_0_hub_r" type="box" pos="0 -0.026 0" size="0.045 0.003 0.012"
+              contype="0" conaffinity="0" mass="0.01" rgba="0.85 0.85 0.85 1"/>
+      </body>
+    </body>
+    <body name="agv_1" pos="5.800 0.200 0.090" euler="0 0 180.00">
+      <freejoint name="agv_1_free"/>
+      <geom name="agv_1_chassis" type="box" pos="0 0 0.050" size="0.28 0.175 0.072"
+            mass="22.00" rgba="0.85 0.18 0.20 1" friction="0.4 0.01 0.001"/>
+      <geom name="agv_1_deck" type="box" pos="-0.02 0 0.132" size="0.18 0.14 0.015"
+            contype="0" conaffinity="0" mass="0.2" rgba="0.22 0.24 0.28 1"/>
+      <geom name="agv_1_front_bar" type="box" pos="0.23 0 0.130" size="0.035 0.14 0.014"
+            contype="0" conaffinity="0" mass="0.1" rgba="0.95 0.95 0.95 1"/>
+      <geom name="agv_1_beacon" type="cylinder" pos="0 0 0.162" size="0.075 0.018"
+            contype="0" conaffinity="0" mass="0.1" rgba="1.00 0.40 0.40 1"/>
+      <geom name="agv_1_caster_f" type="sphere" pos="0.22 0 -0.047" size="0.040"
+            condim="1" mass="0.3" rgba="0.15 0.15 0.15 1"/>
+      <geom name="agv_1_caster_r" type="sphere" pos="-0.22 0 -0.047" size="0.040"
+            condim="1" mass="0.3" rgba="0.15 0.15 0.15 1"/>
+
+      <body name="agv_1_wheel_l" pos="0 0.215 0">
+        <joint name="agv_1_joint_l" type="hinge" axis="0 1 0" damping="0.08"/>
+        <geom name="agv_1_geom_wl" type="cylinder" size="0.090 0.025" euler="90 0 0"
+              mass="1.1" rgba="0.12 0.12 0.14 1" friction="0.85 0.01 0.001"/>
+        <geom name="agv_1_hub_l" type="box" pos="0 0.026 0" size="0.045 0.003 0.012"
+              contype="0" conaffinity="0" mass="0.01" rgba="0.85 0.85 0.85 1"/>
+      </body>
+
+      <body name="agv_1_wheel_r" pos="0 -0.215 0">
+        <joint name="agv_1_joint_r" type="hinge" axis="0 1 0" damping="0.08"/>
+        <geom name="agv_1_geom_wr" type="cylinder" size="0.090 0.025" euler="90 0 0"
+              mass="1.1" rgba="0.12 0.12 0.14 1" friction="0.85 0.01 0.001"/>
+        <geom name="agv_1_hub_r" type="box" pos="0 -0.026 0" size="0.045 0.003 0.012"
+              contype="0" conaffinity="0" mass="0.01" rgba="0.85 0.85 0.85 1"/>
+      </body>
+    </body>
+    <body name="agv_2" pos="0.200 -5.600 0.090" euler="0 0 90.00">
+      <freejoint name="agv_2_free"/>
+      <geom name="agv_2_chassis" type="box" pos="0 0 0.050" size="0.28 0.175 0.072"
+            mass="27.00" rgba="0.92 0.50 0.12 1" friction="0.4 0.01 0.001"/>
+      <geom name="agv_2_deck" type="box" pos="-0.02 0 0.132" size="0.18 0.14 0.015"
+            contype="0" conaffinity="0" mass="0.2" rgba="0.22 0.24 0.28 1"/>
+      <geom name="agv_2_front_bar" type="box" pos="0.23 0 0.130" size="0.035 0.14 0.014"
+            contype="0" conaffinity="0" mass="0.1" rgba="0.95 0.95 0.95 1"/>
+      <geom name="agv_2_beacon" type="cylinder" pos="0 0 0.162" size="0.075 0.018"
+            contype="0" conaffinity="0" mass="0.1" rgba="1.00 0.72 0.20 1"/>
+      <geom name="agv_2_caster_f" type="sphere" pos="0.22 0 -0.047" size="0.040"
+            condim="1" mass="0.3" rgba="0.15 0.15 0.15 1"/>
+      <geom name="agv_2_caster_r" type="sphere" pos="-0.22 0 -0.047" size="0.040"
+            condim="1" mass="0.3" rgba="0.15 0.15 0.15 1"/>
+
+      <body name="agv_2_wheel_l" pos="0 0.215 0">
+        <joint name="agv_2_joint_l" type="hinge" axis="0 1 0" damping="0.08"/>
+        <geom name="agv_2_geom_wl" type="cylinder" size="0.090 0.025" euler="90 0 0"
+              mass="1.1" rgba="0.12 0.12 0.14 1" friction="0.85 0.01 0.001"/>
+        <geom name="agv_2_hub_l" type="box" pos="0 0.026 0" size="0.045 0.003 0.012"
+              contype="0" conaffinity="0" mass="0.01" rgba="0.85 0.85 0.85 1"/>
+      </body>
+
+      <body name="agv_2_wheel_r" pos="0 -0.215 0">
+        <joint name="agv_2_joint_r" type="hinge" axis="0 1 0" damping="0.08"/>
+        <geom name="agv_2_geom_wr" type="cylinder" size="0.090 0.025" euler="90 0 0"
+              mass="1.1" rgba="0.12 0.12 0.14 1" friction="0.85 0.01 0.001"/>
+        <geom name="agv_2_hub_r" type="box" pos="0 -0.026 0" size="0.045 0.003 0.012"
+              contype="0" conaffinity="0" mass="0.01" rgba="0.85 0.85 0.85 1"/>
+      </body>
+    </body>
+    <body name="agv_3" pos="-0.200 5.600 0.090" euler="0 0 -90.00">
+      <freejoint name="agv_3_free"/>
+      <geom name="agv_3_chassis" type="box" pos="0 0 0.050" size="0.28 0.175 0.072"
+            mass="25.00" rgba="0.58 0.24 0.78 1" friction="0.4 0.01 0.001"/>
+      <geom name="agv_3_deck" type="box" pos="-0.02 0 0.132" size="0.18 0.14 0.015"
+            contype="0" conaffinity="0" mass="0.2" rgba="0.22 0.24 0.28 1"/>
+      <geom name="agv_3_front_bar" type="box" pos="0.23 0 0.130" size="0.035 0.14 0.014"
+            contype="0" conaffinity="0" mass="0.1" rgba="0.95 0.95 0.95 1"/>
+      <geom name="agv_3_beacon" type="cylinder" pos="0 0 0.162" size="0.075 0.018"
+            contype="0" conaffinity="0" mass="0.1" rgba="0.82 0.50 1.00 1"/>
+      <geom name="agv_3_caster_f" type="sphere" pos="0.22 0 -0.047" size="0.040"
+            condim="1" mass="0.3" rgba="0.15 0.15 0.15 1"/>
+      <geom name="agv_3_caster_r" type="sphere" pos="-0.22 0 -0.047" size="0.040"
+            condim="1" mass="0.3" rgba="0.15 0.15 0.15 1"/>
+
+      <body name="agv_3_wheel_l" pos="0 0.215 0">
+        <joint name="agv_3_joint_l" type="hinge" axis="0 1 0" damping="0.08"/>
+        <geom name="agv_3_geom_wl" type="cylinder" size="0.090 0.025" euler="90 0 0"
+              mass="1.1" rgba="0.12 0.12 0.14 1" friction="0.85 0.01 0.001"/>
+        <geom name="agv_3_hub_l" type="box" pos="0 0.026 0" size="0.045 0.003 0.012"
+              contype="0" conaffinity="0" mass="0.01" rgba="0.85 0.85 0.85 1"/>
+      </body>
+
+      <body name="agv_3_wheel_r" pos="0 -0.215 0">
+        <joint name="agv_3_joint_r" type="hinge" axis="0 1 0" damping="0.08"/>
+        <geom name="agv_3_geom_wr" type="cylinder" size="0.090 0.025" euler="90 0 0"
+              mass="1.1" rgba="0.12 0.12 0.14 1" friction="0.85 0.01 0.001"/>
+        <geom name="agv_3_hub_r" type="box" pos="0 -0.026 0" size="0.045 0.003 0.012"
+              contype="0" conaffinity="0" mass="0.01" rgba="0.85 0.85 0.85 1"/>
+      </body>
+    </body>
+  </worldbody>
+
+  <contact>
+    <pair geom1="slip_zone_west" geom2="agv_0_geom_wl" friction="0.180 0.180 0.005 0.0001 0.0001"/>    <pair geom1="slip_zone_west" geom2="agv_0_geom_wr" friction="0.180 0.180 0.005 0.0001 0.0001"/>    <pair geom1="slip_zone_east" geom2="agv_0_geom_wl" friction="0.180 0.180 0.005 0.0001 0.0001"/>    <pair geom1="slip_zone_east" geom2="agv_0_geom_wr" friction="0.180 0.180 0.005 0.0001 0.0001"/>    <pair geom1="slip_zone_west" geom2="agv_1_geom_wl" friction="0.180 0.180 0.005 0.0001 0.0001"/>    <pair geom1="slip_zone_west" geom2="agv_1_geom_wr" friction="0.180 0.180 0.005 0.0001 0.0001"/>    <pair geom1="slip_zone_east" geom2="agv_1_geom_wl" friction="0.180 0.180 0.005 0.0001 0.0001"/>    <pair geom1="slip_zone_east" geom2="agv_1_geom_wr" friction="0.180 0.180 0.005 0.0001 0.0001"/>    <pair geom1="slip_zone_west" geom2="agv_2_geom_wl" friction="0.180 0.180 0.005 0.0001 0.0001"/>    <pair geom1="slip_zone_west" geom2="agv_2_geom_wr" friction="0.180 0.180 0.005 0.0001 0.0001"/>    <pair geom1="slip_zone_east" geom2="agv_2_geom_wl" friction="0.180 0.180 0.005 0.0001 0.0001"/>    <pair geom1="slip_zone_east" geom2="agv_2_geom_wr" friction="0.180 0.180 0.005 0.0001 0.0001"/>    <pair geom1="slip_zone_west" geom2="agv_3_geom_wl" friction="0.180 0.180 0.005 0.0001 0.0001"/>    <pair geom1="slip_zone_west" geom2="agv_3_geom_wr" friction="0.180 0.180 0.005 0.0001 0.0001"/>    <pair geom1="slip_zone_east" geom2="agv_3_geom_wl" friction="0.180 0.180 0.005 0.0001 0.0001"/>    <pair geom1="slip_zone_east" geom2="agv_3_geom_wr" friction="0.180 0.180 0.005 0.0001 0.0001"/>
+  </contact>
+
+  <actuator>
+    <velocity name="agv_0_act_l" joint="agv_0_joint_l" kv="8.0" ctrlrange="-20 20" forcerange="-28 28"/>    <velocity name="agv_0_act_r" joint="agv_0_joint_r" kv="8.0" ctrlrange="-20 20" forcerange="-28 28"/>    <velocity name="agv_1_act_l" joint="agv_1_joint_l" kv="8.0" ctrlrange="-20 20" forcerange="-28 28"/>    <velocity name="agv_1_act_r" joint="agv_1_joint_r" kv="8.0" ctrlrange="-20 20" forcerange="-28 28"/>    <velocity name="agv_2_act_l" joint="agv_2_joint_l" kv="8.0" ctrlrange="-20 20" forcerange="-28 28"/>    <velocity name="agv_2_act_r" joint="agv_2_joint_r" kv="8.0" ctrlrange="-20 20" forcerange="-28 28"/>    <velocity name="agv_3_act_l" joint="agv_3_joint_l" kv="8.0" ctrlrange="-20 20" forcerange="-28 28"/>    <velocity name="agv_3_act_r" joint="agv_3_joint_r" kv="8.0" ctrlrange="-20 20" forcerange="-28 28"/>
+  </actuator>
+</mujoco>

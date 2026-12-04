@@ -1,0 +1,47 @@
+# Hardware & Distributed Training Config (Lenovo Legion R7000P | Ryzen 9 8945HX | RTX 5070 8GB)
+project_name: multi_agv_bottleneck_rl
+output_root: D:/02_Projects/Control_RL/03_datasets_weights/multi_agv_bottleneck_rl
+
+environment:
+  arena_half_size: 8.0
+  corridor_half_width: 1.225
+  bottleneck_half_length: 3.35
+  sim_timestep: 0.005
+  frame_skip: 10            # control dt = 0.05 s (20 Hz)
+  max_episode_steps: 650    # 32.5 s max episode for staggered yielding + precision docking
+  cam_width: 84
+  cam_height: 84
+  ego_mass_range: [15.0, 60.0]
+  slip_friction_range: [0.15, 0.25]
+  normal_friction: 0.85
+  max_wheel_omega: 18.0     # rad/s (~1.62 m/s linear speed with r=0.09 m)
+  max_du_per_step: 0.18     # slew-rate limiter + EMA filter in normalized [-1, 1] space
+
+ppo:
+  device: cuda
+  n_envs: 48
+  n_steps: 512              # 48 * 512 = 24,576 transitions/iter (in 8 pure-MuJoCo processes)
+  batch_size: 2048          # ResNet stem /4 + bfloat16 (~4.08 GB alloc / ~5.35 GB reserved)
+  n_epochs: 5
+  learning_rate_start: 3.0e-5
+  learning_rate_end: 5.0e-6
+  gamma: 0.995
+  gae_lambda: 0.95
+  clip_range: 0.2
+  ent_coef: 0.001
+  target_kl: 0.025
+  min_resume_std: 0.0
+  reset_ret_rms_on_resume: true
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  total_timesteps: 10000000
+  checkpoint_freq_steps: 500000
+  seed: 42
+
+network:
+  img_channels: [64, 128, 256, 256]
+  img_embed_dim: 512
+  state_hidden_dims: [256, 512, 512]
+  fused_dim: 512
+  pi_arch: [512, 512, 256]
+  vf_arch: [512, 512, 256]
